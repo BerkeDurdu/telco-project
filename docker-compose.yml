@@ -6,10 +6,10 @@ services:
     ports:
       - "1521:1521"
     environment:
-      ORACLE_PASSWORD: oracle
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD}
       ORACLE_DATABASE: TELCO
       APP_USER: telco
-      APP_USER_PASSWORD: telco
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD}
       ORACLE_CHARACTERSET: AL32UTF8
     volumes:
       - oracle-data:/opt/oracle/oradata

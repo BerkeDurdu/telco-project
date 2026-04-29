@@ -1,3 +1,6 @@
+# Secrets
+.env
+
 # Oracle / Docker
 oracle-data/
 *.dbf
