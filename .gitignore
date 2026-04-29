@@ -1,0 +1,22 @@
+# Oracle / Docker
+oracle-data/
+*.dbf
+*.log
+*.bad
+*.ctl.bak
+
+# DBeaver
+.dbeaver/
+dbeaver-data-sources.xml
+
+# IDEs / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temp
+*.swp
+*.tmp
+~$*

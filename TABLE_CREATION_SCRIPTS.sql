@@ -1,0 +1,83 @@
+-- Table creation for the telco project (Oracle XE 21c).
+-- Re-runnable: anything that's already there gets dropped first.
+
+ALTER SESSION SET NLS_DATE_FORMAT = 'DD/MM/YYYY';
+
+-- Drop any pre-existing copies so the script can be re-run without errors.
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE MONTHLY_STATS CASCADE CONSTRAINTS';
+EXCEPTION WHEN OTHERS THEN NULL;
+END;
+/
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE CUSTOMERS CASCADE CONSTRAINTS';
+EXCEPTION WHEN OTHERS THEN NULL;
+END;
+/
+BEGIN
+    EXECUTE IMMEDIATE 'DROP TABLE TARIFFS CASCADE CONSTRAINTS';
+EXCEPTION WHEN OTHERS THEN NULL;
+END;
+/
+
+-- Tariff packages offered by the telco.
+CREATE TABLE TARIFFS (
+    TARIFF_ID       NUMBER(5)        NOT NULL,
+    NAME            VARCHAR2(50)     NOT NULL,
+    MONTHLY_FEE     NUMBER(10,2)     NOT NULL,
+    DATA_LIMIT      NUMBER(10)       DEFAULT 0 NOT NULL,
+    MINUTE_LIMIT    NUMBER(10)       DEFAULT 0 NOT NULL,
+    SMS_LIMIT       NUMBER(10)       DEFAULT 0 NOT NULL,
+    CONSTRAINT PK_TARIFFS            PRIMARY KEY (TARIFF_ID),
+    CONSTRAINT UQ_TARIFFS_NAME       UNIQUE (NAME),
+    CONSTRAINT CK_TARIFFS_FEE        CHECK (MONTHLY_FEE   >= 0),
+    CONSTRAINT CK_TARIFFS_DATA       CHECK (DATA_LIMIT    >= 0),
+    CONSTRAINT CK_TARIFFS_MINUTE     CHECK (MINUTE_LIMIT  >= 0),
+    CONSTRAINT CK_TARIFFS_SMS        CHECK (SMS_LIMIT     >= 0)
+);
+
+-- Subscribers, each one linked to a tariff.
+CREATE TABLE CUSTOMERS (
+    CUSTOMER_ID     NUMBER(10)       NOT NULL,
+    NAME            VARCHAR2(50)     NOT NULL,
+    CITY            VARCHAR2(50)     NOT NULL,
+    SIGNUP_DATE     DATE             NOT NULL,
+    TARIFF_ID       NUMBER(5)        NOT NULL,
+    CONSTRAINT PK_CUSTOMERS          PRIMARY KEY (CUSTOMER_ID),
+    CONSTRAINT FK_CUSTOMERS_TARIFF   FOREIGN KEY (TARIFF_ID)
+                                     REFERENCES TARIFFS (TARIFF_ID)
+);
+
+-- One row per customer per month: usage figures and payment status.
+CREATE TABLE MONTHLY_STATS (
+    ID              NUMBER(10)       NOT NULL,
+    CUSTOMER_ID     NUMBER(10)       NOT NULL,
+    DATA_USAGE      NUMBER(12,2)     DEFAULT 0 NOT NULL,
+    MINUTE_USAGE    NUMBER(10)       DEFAULT 0 NOT NULL,
+    SMS_USAGE       NUMBER(10)       DEFAULT 0 NOT NULL,
+    PAYMENT_STATUS  VARCHAR2(10)     NOT NULL,
+    CONSTRAINT PK_MONTHLY_STATS      PRIMARY KEY (ID),
+    CONSTRAINT FK_MS_CUSTOMER        FOREIGN KEY (CUSTOMER_ID)
+                                     REFERENCES CUSTOMERS (CUSTOMER_ID),
+    CONSTRAINT CK_MS_DATA            CHECK (DATA_USAGE   >= 0),
+    CONSTRAINT CK_MS_MINUTE          CHECK (MINUTE_USAGE >= 0),
+    CONSTRAINT CK_MS_SMS             CHECK (SMS_USAGE    >= 0),
+    CONSTRAINT CK_MS_STATUS          CHECK (PAYMENT_STATUS IN ('PAID','LATE','UNPAID'))
+);
+
+-- Indexes covering the joins and filters used by SOLUTIONS.sql.
+CREATE INDEX IX_CUSTOMERS_TARIFF    ON CUSTOMERS (TARIFF_ID);
+CREATE INDEX IX_CUSTOMERS_CITY      ON CUSTOMERS (CITY);
+CREATE INDEX IX_CUSTOMERS_SIGNUP    ON CUSTOMERS (SIGNUP_DATE);
+CREATE INDEX IX_MS_CUSTOMER         ON MONTHLY_STATS (CUSTOMER_ID);
+CREATE INDEX IX_MS_PAYMENT          ON MONTHLY_STATS (PAYMENT_STATUS);
+
+COMMENT ON TABLE  TARIFFS                      IS 'Catalog of telco tariff packages';
+COMMENT ON TABLE  CUSTOMERS                    IS 'Subscribers registered under a tariff';
+COMMENT ON TABLE  MONTHLY_STATS                IS 'Per-customer monthly usage and payment status';
+COMMENT ON COLUMN TARIFFS.DATA_LIMIT           IS 'MB limit per month (0 = not applicable)';
+COMMENT ON COLUMN TARIFFS.MINUTE_LIMIT         IS 'Voice minute limit per month';
+COMMENT ON COLUMN TARIFFS.SMS_LIMIT            IS 'SMS count limit per month';
+COMMENT ON COLUMN MONTHLY_STATS.PAYMENT_STATUS IS 'Allowed: PAID, LATE, UNPAID';
+
+COMMIT;

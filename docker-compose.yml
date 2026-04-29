@@ -1,0 +1,29 @@
+services:
+  oracle-xe:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: telco-oracle-xe
+    restart: unless-stopped
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: oracle
+      ORACLE_DATABASE: TELCO
+      APP_USER: telco
+      APP_USER_PASSWORD: telco
+      ORACLE_CHARACTERSET: AL32UTF8
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./init-scripts:/container-entrypoint-initdb.d
+      - ./CUSTOMERS.csv:/data/CUSTOMERS.csv:ro
+      - ./TARIFFS.csv:/data/TARIFFS.csv:ro
+      - ./MONTHLY_STATS.csv:/data/MONTHLY_STATS.csv:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
+volumes:
+  oracle-data:
+    name: telco-oracle-data
